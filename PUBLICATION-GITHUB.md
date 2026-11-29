@@ -7,6 +7,20 @@ Le dépôt de distribution est [AVI974786/SECWAN-TOOLS](https://github.com/AVI97
 1. Dans **Settings → Code security**, active les signalements privés de vulnérabilités pour le parcours indiqué dans `SECURITY.md`.
 2. Vérifie le résultat de **NodePilot Windows** sur `main`. Le job produit un paquet de validation dans [GitHub Actions](https://github.com/AVI974786/SECWAN-TOOLS/actions).
 
+### Renseigner la section About du dépôt
+
+Sur la page du dépôt, ouvre la roue dentée à côté de **About** pour ajouter la description et les topics.
+
+**Description**
+
+> NodePilot for Windows — Proxmox VE dashboard, QEMU and LXC consoles, SSH/SFTP and Remote Desktop (RDP) manager with mRemoteNG import.
+
+**Topics**
+
+`nodepilot`, `proxmox`, `proxmox-ve`, `windows`, `ssh`, `rdp`, `sftp`, `remote-desktop`, `remote-access`, `mremoteng`, `lxc`, `wpf`
+
+Pour l’image de partage, télécharge cette [capture du tableau de bord](docs/screenshots/nodepilot-proxmox-dashboard.png), puis ajoute-la via **Settings → Social preview**. Les captures proviennent de la démo et utilisent des données fictives.
+
 ## Préparer une release
 
 Le fichier `release.json` porte la version et le dépôt consulté par l’avertisseur de mise à jour. Augmente le numéro et génère un nouveau `productCode` pour chaque nouvelle version MSI. Ajoute `NodePilot-X.Y.Z-Notes.md` avant de créer le tag. Le workflow injecte automatiquement le dépôt de distribution dans l’installateur.
