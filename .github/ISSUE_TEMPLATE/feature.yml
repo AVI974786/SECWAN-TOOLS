@@ -1,0 +1,17 @@
+name: Proposer une fonctionnalité
+description: Décris un usage que tu aimerais améliorer
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: Ce que tu veux faire
+      description: Indique le parcours actuel et l’endroit où tu perds du temps.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Résultat attendu
+      description: Explique comment tu vérifierais que le changement résout le problème.
+    validations:
+      required: true

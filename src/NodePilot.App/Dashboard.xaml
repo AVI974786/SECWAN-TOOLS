@@ -1,0 +1,666 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="#11181F" TextElement.FontFamily="Segoe UI Variable, Segoe UI"
+      TextElement.Foreground="#EAF0F4" UseLayoutRounding="True">
+    <Grid.Resources>
+        <SolidColorBrush x:Key="Panel" Color="#18212A" />
+        <SolidColorBrush x:Key="Line" Color="#344452" />
+        <SolidColorBrush x:Key="Muted" Color="#AEBFCC" />
+        <SolidColorBrush x:Key="Accent" Color="#F5BB89" />
+        <DataTemplate x:Key="QuickDestination">
+            <StackPanel Margin="9,5">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="RemoteFolderHeader">
+            <Grid Margin="0,0,3,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="19"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Icon}" Foreground="{StaticResource Accent}" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBlock Grid.Column="2" Text="{Binding Count}" Foreground="{StaticResource Muted}" FontSize="11" VerticalAlignment="Center"/>
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="RemoteTreeItem" TargetType="TreeViewItem">
+            <Setter Property="Foreground" Value="#EAF0F4"/>
+            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TreeViewItem">
+                <StackPanel>
+                    <Border x:Name="FolderRow" Background="Transparent" CornerRadius="5" Padding="3,2">
+                        <Grid MinHeight="30">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <ToggleButton x:Name="Twist" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                          Focusable="False" Foreground="{StaticResource Muted}">
+                                <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent"><TextBlock x:Name="Arrow" Text="›" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+                                    <ControlTemplate.Triggers><Trigger Property="IsChecked" Value="True"><Setter TargetName="Arrow" Property="Text" Value="⌄"/></Trigger></ControlTemplate.Triggers>
+                                </ControlTemplate></ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Grid.Column="1" ContentSource="Header" HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <ItemsPresenter x:Name="Children" Margin="13,0,0,0"/>
+                </StackPanel>
+                <ControlTemplate.Triggers>
+                    <Trigger Property="HasItems" Value="False"><Setter TargetName="Twist" Property="Visibility" Value="Hidden"/></Trigger>
+                    <Trigger Property="IsExpanded" Value="False"><Setter TargetName="Children" Property="Visibility" Value="Collapsed"/></Trigger>
+                    <Trigger SourceName="FolderRow" Property="IsMouseOver" Value="True"><Setter TargetName="FolderRow" Property="Background" Value="#23313D"/></Trigger>
+                    <Trigger Property="IsSelected" Value="True"><Setter TargetName="FolderRow" Property="Background" Value="#30475B"/><Setter Property="FontWeight" Value="SemiBold"/></Trigger>
+                </ControlTemplate.Triggers>
+            </ControlTemplate></Setter.Value></Setter>
+        </Style>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Background" Value="#23313D" />
+            <Setter Property="Foreground" Value="#EAF0F4" />
+            <Setter Property="BorderBrush" Value="#415361" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"
+                                CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center" RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#F5BB89" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FFFFFF" />
+                                <Setter TargetName="Surface" Property="BorderThickness" Value="2" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value=".5" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Nav" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Surface" CornerRadius="6" Padding="10,9" BorderThickness="1"
+                                Background="Transparent" BorderBrush="Transparent">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#22313B" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="#3D2F2B" />
+                                <Setter Property="Foreground" Value="{StaticResource Accent}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#FFFFFF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="Glyph" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+            <Setter Property="Width" Value="24" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="MetricPanel" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Panel}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Padding" Value="14,11" />
+        </Style>
+        <Style x:Key="Metric" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="27" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="TableText" TargetType="TextBlock">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="ChartFilter" TargetType="ComboBox">
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Foreground" Value="#EAF0F4"/>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#EAF0F4"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="Option" Padding="8,5" Background="#1C2833">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Option" Property="Background" Value="#30475B"/></Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton Focusable="False" ClickMode="Press"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="FilterSurface" Background="#22323E" BorderBrush="#425665" BorderThickness="1" CornerRadius="5">
+                                            <TextBlock Text="⌄" Foreground="#C0CFDA" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-3,6,0"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FilterSurface" Property="BorderBrush" Value="#F5BB89"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter Margin="7,0,16,0" VerticalAlignment="Center" IsHitTestVisible="False" ClipToBounds="True"
+                                              Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
+                            <Border x:Name="FilterFocus" BorderThickness="1" BorderBrush="Transparent" CornerRadius="5" IsHitTestVisible="False"/>
+                            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="#1C2833" BorderBrush="#425665" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <ScrollViewer MaxHeight="250" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="FilterFocus" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Grid.Resources>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="35" />
+    </Grid.RowDefinitions>
+    <Border x:Name="AppHeader" Background="#151E26" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+        <DockPanel>
+        <Border DockPanel.Dock="Top" Background="#101820" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel Margin="12,0">
+                <Button x:Name="ReleaseNotice" DockPanel.Dock="Right" Style="{StaticResource Action}" Foreground="{StaticResource Accent}"
+                        Padding="7,1" MinHeight="24" Margin="4,2,0,2" Visibility="Collapsed"
+                        ToolTip="Ouvrir la version disponible sur GitHub"/>
+                <Menu x:Name="AppMenu" Background="Transparent" VerticalAlignment="Center" MinHeight="29"
+                      AutomationProperties.Name="Menu principal"/>
+            </DockPanel>
+        </Border>
+        <Grid Margin="20,0" Height="64">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="178"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Image x:Name="Brand" Width="32" Height="32" AutomationProperties.Name="NodePilot"/>
+                <TextBlock Text="NodePilot" FontSize="21" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <RadioButton x:Name="ProxmoxTab" GroupName="Workspace" Style="{StaticResource Nav}" Content="Proxmox" IsChecked="True"/>
+                <RadioButton x:Name="RemoteTab" GroupName="Workspace" Style="{StaticResource Nav}" Content="Connexions" Margin="5,0,0,0"/>
+                <RadioButton x:Name="SessionsTab" GroupName="Workspace" Style="{StaticResource Nav}" Content="Sessions" Margin="5,0,0,0"/>
+                <Button x:Name="QuickAccess" Content="Accès direct" Style="{StaticResource Action}" Margin="11,0,0,0"
+                        ToolTip="Rechercher une machine, un profil ou une session (Ctrl+Maj+K)"/>
+                <Border x:Name="ProxmoxSearchBox" VerticalAlignment="Center" Margin="10,0,0,0"
+                    Background="#1C2731" CornerRadius="7" BorderBrush="#496071" BorderThickness="1" Width="184">
+                <DockPanel Margin="10,0">
+                    <TextBlock DockPanel.Dock="Left" Text="&#xE721;" Style="{StaticResource Glyph}" Foreground="{StaticResource Muted}"/>
+                    <TextBlock DockPanel.Dock="Right" Text="Ctrl K" VerticalAlignment="Center" Margin="9,0,1,0" FontSize="11" Foreground="{StaticResource Muted}"/>
+                    <Grid>
+                        <TextBox x:Name="Search" AutomationProperties.Name="Rechercher par nom, VMID ou site"
+                                 BorderThickness="0" Background="Transparent" Foreground="#EAF0F4"
+                                 CaretBrush="#EAF0F4" FontSize="14" Padding="0,8"/>
+                        <TextBlock Text="Nom, VMID ou site" Foreground="{StaticResource Muted}" IsHitTestVisible="False"
+                                   VerticalAlignment="Center" FontSize="13">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=Search}" Value="">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </DockPanel>
+                </Border>
+            </StackPanel>
+            <StackPanel x:Name="ProxmoxTools" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="Refresh" Content="Actualiser" Style="{StaticResource Action}" Margin="0,0,8,0" ToolTip="Actualiser (F5)"/>
+                <Button x:Name="Connect" Content="Ajouter un hôte" Style="{StaticResource Action}" Background="{StaticResource Accent}"
+                        Foreground="#221A16" BorderBrush="{StaticResource Accent}" FontWeight="SemiBold"/>
+            </StackPanel>
+            <StackPanel x:Name="RemoteTools" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed">
+                <Button x:Name="ImportRemote" Content="Importer…" Style="{StaticResource Action}" Margin="0,0,8,0"/>
+                <Button x:Name="QuickRemote" Content="Connexion rapide" Style="{StaticResource Action}" Margin="0,0,8,0" ToolTip="Connexion rapide (Ctrl+J)"/>
+                <Button x:Name="NewRemote" Content="Nouveau profil" Style="{StaticResource Action}" Background="{StaticResource Accent}"
+                        Foreground="#221A16" BorderBrush="{StaticResource Accent}" FontWeight="SemiBold"/>
+            </StackPanel>
+            <Button x:Name="SessionQuick" Grid.Column="2" Content="Connexion rapide" Style="{StaticResource Action}"
+                    VerticalAlignment="Center" Visibility="Collapsed" Background="{StaticResource Accent}" Foreground="#221A16" BorderBrush="{StaticResource Accent}"/>
+        </Grid>
+        </DockPanel>
+    </Border>
+    <Grid x:Name="ProxmoxWorkspace" Grid.Row="1">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="180"/><ColumnDefinition Width="*"/><ColumnDefinition Width="266"/></Grid.ColumnDefinitions>
+        <Border x:Name="ProxmoxNavigation" Background="#141D25" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="13,17">
+                <TextBlock x:Name="BuildLabel" DockPanel.Dock="Bottom" Foreground="{StaticResource Muted}" FontSize="12" Margin="9,0"/>
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel>
+                    <RadioButton x:Name="OverviewNav" GroupName="Views" IsChecked="True" Style="{StaticResource Nav}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" Style="{StaticResource Glyph}"/><TextBlock Text="Vue d’ensemble"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="GuestsNav" GroupName="Views" Style="{StaticResource Nav}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE977;" Style="{StaticResource Glyph}"/><TextBlock Text="Machines"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="NodesNav" GroupName="Views" Style="{StaticResource Nav}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8CE;" Style="{StaticResource Glyph}"/><TextBlock Text="Nœuds"/></StackPanel>
+                    </RadioButton>
+                    <RadioButton x:Name="StorageNav" GroupName="Views" Style="{StaticResource Nav}">
+                        <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" Style="{StaticResource Glyph}"/><TextBlock Text="Stockage"/></StackPanel>
+                    </RadioButton>
+                    <Separator Margin="5,17,5,12" Background="{StaticResource Line}"/>
+                    <Label Content="Hôtes" Target="{Binding ElementName=Sites}" Foreground="{StaticResource Muted}" Padding="5,0,4,7"/>
+                    </StackPanel>
+                    <ListBox x:Name="Sites" Grid.Row="1" AutomationProperties.Name="Sélectionner un hôte" DisplayMemberPath="Name"
+                             Background="Transparent" Foreground="{StaticResource Muted}" BorderThickness="0"
+                             FontSize="13" Margin="4,0">
+                        <ListBox.ContextMenu>
+                            <ContextMenu><MenuItem Header="Retirer l’hôte…" InputGestureText="Suppr"/></ContextMenu>
+                        </ListBox.ContextMenu>
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="SiteSurface" Background="Transparent" BorderBrush="Transparent"
+                                                    BorderThickness="1" Padding="8,6" CornerRadius="6">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="SiteSurface" Property="Background" Value="#22313B"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="SiteSurface" Property="Background" Value="#283845"/>
+                                                    <Setter Property="Foreground" Value="#EAF0F4"/>
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="SiteSurface" Property="BorderBrush" Value="#FFFFFF"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                    <StackPanel x:Name="HostActions" Grid.Row="2" Margin="4,0,4,10" Visibility="Collapsed">
+                        <TextBlock x:Name="HostStatus" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                                   TextTrimming="CharacterEllipsis" MaxHeight="34" FontSize="12" Margin="5,7,4,0" Visibility="Collapsed"/>
+                        <Button x:Name="Reconnect" Content="Reconnecter…" Style="{StaticResource Action}" Margin="0,7,0,0"/>
+                        <Button x:Name="OpenHostPortal" Content="Interface web" Style="{StaticResource Action}" Margin="0,5,0,0"/>
+                        <Button x:Name="RemoveHost" Content="Retirer l’hôte…" Style="{StaticResource Action}" Foreground="#FCA59D" Margin="0,5,0,0"/>
+                    </StackPanel>
+                    <Button x:Name="ExitDemo" Grid.Row="3" Content="Quitter la démo" Style="{StaticResource Action}"
+                            Margin="4,0,4,12" Visibility="Collapsed"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+        <Grid x:Name="ProxmoxInventory" Grid.Column="1" Margin="20,19,20,12">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,13">
+                <TextBlock x:Name="Heading" Text="Vue d’ensemble" FontSize="30" FontWeight="SemiBold" />
+                <TextBlock x:Name="Context" Text="Inventaire consolidé" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0"/>
+            </StackPanel>
+            <Grid x:Name="MetricCards" Grid.Row="1" Margin="0,0,0,9">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="7"/><ColumnDefinition/><ColumnDefinition Width="7"/><ColumnDefinition/><ColumnDefinition Width="7"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource MetricPanel}" Padding="10,7">
+                    <StackPanel><TextBlock Text="CPU des nœuds" Foreground="{StaticResource Muted}"/><TextBlock x:Name="CpuTotal" Style="{StaticResource Metric}"/><TextBlock x:Name="CpuCoverage" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource MetricPanel}" Padding="10,7">
+                    <StackPanel><TextBlock Text="RAM des nœuds" Foreground="{StaticResource Muted}"/><TextBlock x:Name="MemoryTotal" Style="{StaticResource Metric}"/><TextBlock x:Name="MemoryCoverage" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                </Border>
+                <Border Grid.Column="4" Style="{StaticResource MetricPanel}" Padding="10,7">
+                    <StackPanel><TextBlock Text="Machines actives" Foreground="{StaticResource Muted}"/><TextBlock x:Name="GuestCount" Style="{StaticResource Metric}"/><TextBlock x:Name="GuestBreakdown" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                </Border>
+                <Border Grid.Column="6" Style="{StaticResource MetricPanel}" Padding="10,7">
+                    <StackPanel><TextBlock Text="Pools ≥ 85 %" Foreground="{StaticResource Muted}"/><TextBlock x:Name="PoolCount" Style="{StaticResource Metric}" Foreground="{StaticResource Accent}"/><TextBlock x:Name="PoolCoverage" FontSize="11" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></StackPanel>
+                </Border>
+            </Grid>
+            <Grid x:Name="Insights" Grid.Row="2" Margin="0,0,0,11">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="9"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border Style="{StaticResource MetricPanel}" Padding="10,8">
+                    <StackPanel>
+                        <TextBlock Text="Historique" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="103"/><ColumnDefinition Width="55"/></Grid.ColumnDefinitions>
+                            <ComboBox x:Name="TrendNode" Style="{StaticResource ChartFilter}" DisplayMemberPath="Label" AutomationProperties.Name="Nœud ou machine à suivre"/>
+                            <ComboBox x:Name="TrendMetric" Grid.Column="1" Style="{StaticResource ChartFilter}" DisplayMemberPath="Label" AutomationProperties.Name="Métrique historique"/>
+                            <ComboBox x:Name="TrendPeriod" Grid.Column="2" Style="{StaticResource ChartFilter}" DisplayMemberPath="Label" Margin="0" AutomationProperties.Name="Période historique"/>
+                        </Grid>
+                        <ContentControl x:Name="TrendPlot" Height="91" Margin="0,4,0,2" Focusable="False" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+                        <TextBlock x:Name="TrendStats" Foreground="#EAF0F4" TextTrimming="CharacterEllipsis" FontSize="12"/>
+                        <TextBlock x:Name="TrendNote" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" FontSize="11" Margin="0,3,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource MetricPanel}" Padding="8,8">
+                    <StackPanel>
+                        <TextBlock x:Name="AlertTitle" Text="À surveiller" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,5"/>
+                        <TextBlock x:Name="AlertNote" Foreground="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="2,0,0,4"/>
+                        <StackPanel x:Name="AlertItems"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <DockPanel Grid.Row="3" Margin="0,2,0,7">
+                <TextBlock x:Name="TableTitle" Text="Machines et conteneurs" FontSize="15" FontWeight="SemiBold"/>
+                <TextBlock x:Name="ResultCount" DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Grid.Row="4" Background="{StaticResource Panel}" CornerRadius="8" BorderThickness="1" BorderBrush="{StaticResource Line}">
+                <Grid>
+                    <DataGrid x:Name="Resources" Background="Transparent" Foreground="#EAF0F4" FontSize="13"
+                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#2A3945"
+                              RowHeaderWidth="0" RowHeight="41" ColumnHeaderHeight="36" AutoGenerateColumns="False"
+                              IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False"
+                              SelectionMode="Single" SelectionUnit="FullRow" BorderThickness="0" Margin="1"
+                              EnableRowVirtualization="True" EnableColumnVirtualization="True"
+                              AutomationProperties.Name="Inventaire des ressources">
+                        <DataGrid.Resources>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#30475B"/>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#2B3E50"/>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="#FFFFFF"/>
+                            <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightTextBrushKey}" Color="#FFFFFF"/>
+                        </DataGrid.Resources>
+                        <DataGrid.ColumnHeaderStyle>
+                            <Style TargetType="DataGridColumnHeader">
+                                <Setter Property="Background" Value="#23323E"/><Setter Property="Foreground" Value="#D1DDE6"/>
+                                <Setter Property="Padding" Value="8,0"/><Setter Property="FontWeight" Value="SemiBold"/>
+                            </Style>
+                        </DataGrid.ColumnHeaderStyle>
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Setter Property="Background" Value="#18212A"/><Setter Property="Foreground" Value="#EAF0F4"/>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="Template">
+                                    <Setter.Value><ControlTemplate TargetType="DataGridCell">
+                                        <Border Background="{TemplateBinding Background}" Padding="8,0"><ContentPresenter VerticalAlignment="Center"/></Border>
+                                    </ControlTemplate></Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#30475B"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.CellStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Nom" Binding="{Binding Name}" Width="*" MinWidth="125" ElementStyle="{StaticResource TableText}"/>
+                            <DataGridTextColumn Header="Type / ID" Binding="{Binding Identifier}" Width="85"/>
+                            <DataGridTextColumn Header="Site" Binding="{Binding Site}" Width="100"/>
+                            <DataGridTextColumn Header="État" Binding="{Binding Status}" Width="94"/>
+                            <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" Width="61" SortMemberPath="Entry.Resource.Cpu"/>
+                            <DataGridTextColumn Header="RAM" Binding="{Binding Ram}" Width="61" SortMemberPath="MemoryFraction"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="Empty" Text="Aucune ressource dans cette vue." Foreground="{StaticResource Muted}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <Border x:Name="ProxmoxInspector" Grid.Column="2" Background="#17222B" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="17,22">
+                    <TextBlock Text="Ressource sélectionnée" Foreground="{StaticResource Muted}" FontSize="12"/>
+                    <TextBlock x:Name="SelectedName" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,5"/>
+                    <TextBlock x:Name="SelectedPath" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="SelectedState" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource Accent}" Margin="0,12,0,7"/>
+                    <Separator Background="{StaticResource Line}" Margin="0,0,0,12"/>
+                    <Button x:Name="OpenConsole" Content="Console Proxmox" Style="{StaticResource Action}"
+                            Background="{StaticResource Accent}" Foreground="#221A16" BorderBrush="{StaticResource Accent}"
+                            FontWeight="SemiBold" Margin="0,0,0,12" Visibility="Collapsed" ToolTipService.ShowOnDisabled="True"/>
+                    <UniformGrid x:Name="GuestConnections" Columns="2" Margin="0,0,0,12" Visibility="Collapsed">
+                        <Button x:Name="GuestSsh" Content="SSH…" Style="{StaticResource Action}" Margin="0,0,4,0"/>
+                        <Button x:Name="GuestRdp" Content="RDP…" Style="{StaticResource Action}" Margin="4,0,0,0"/>
+                    </UniformGrid>
+                    <StackPanel x:Name="SelectedFacts"/>
+                    <Button x:Name="OpenMetrics" Content="Voir les métriques" Style="{StaticResource Action}" Margin="0,3,0,0" Visibility="Collapsed"/>
+                    <Button x:Name="OpenPortal" Content="Ouvrir Proxmox" Style="{StaticResource Action}" Margin="0,11,0,0" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+        <Border x:Name="ProxmoxWelcome" Grid.ColumnSpan="3" Width="535" Padding="35,30" CornerRadius="12"
+                Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <StackPanel>
+                <Border Width="42" Height="42" CornerRadius="8" Background="#392D28" HorizontalAlignment="Left" Margin="0,0,0,15">
+                    <TextBlock Text="&#xE8CE;" FontFamily="Segoe MDL2 Assets" FontSize="21" Foreground="{StaticResource Accent}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="Connecter un hôte Proxmox" FontWeight="SemiBold" FontSize="26"/>
+                <TextBlock Text="Ajoute ton premier hôte pour retrouver ses machines, son stockage et ses métriques."
+                           TextWrapping="Wrap" Foreground="{StaticResource Muted}" FontSize="14" Margin="0,8,0,20"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="WelcomeConnect" Content="Ajouter un hôte" Style="{StaticResource Action}"
+                            Background="{StaticResource Accent}" Foreground="#221A16" BorderBrush="{StaticResource Accent}" FontWeight="SemiBold"/>
+                    <Button x:Name="StartDemo" Content="Essayer la démo" Style="{StaticResource Action}" Margin="8,0,0,0"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+    <Grid x:Name="RemoteWorkspace" Grid.Row="1" Visibility="Collapsed">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="224"/><ColumnDefinition Width="*"/><ColumnDefinition Width="232"/></Grid.ColumnDefinitions>
+        <Border Background="#141D25" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+            <DockPanel Margin="13,18">
+                <StackPanel DockPanel.Dock="Top">
+                    <RadioButton x:Name="RemoteAll" GroupName="RemoteViews" IsChecked="True" Style="{StaticResource Nav}" Content="Tous les profils"/>
+                    <RadioButton x:Name="RemoteFavorites" GroupName="RemoteViews" Style="{StaticResource Nav}" Content="Favoris"/>
+                    <RadioButton x:Name="RemoteRecent" GroupName="RemoteViews" Style="{StaticResource Nav}" Content="Récents"/>
+                    <Separator Margin="5,13,5,9" Background="{StaticResource Line}"/>
+                    <Label Content="Dossiers" Target="{Binding ElementName=RemoteFolder}" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                </StackPanel>
+                <Button x:Name="ExportRemote" DockPanel.Dock="Bottom" Content="Exporter le carnet…" Style="{StaticResource Action}" Margin="1,12,1,0"/>
+                <TreeView x:Name="RemoteFolder" Background="Transparent" BorderThickness="0" Padding="0"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Dossiers du carnet"/>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Column="1" Margin="21,20">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <StackPanel Margin="0,0,0,17">
+                <TextBlock Text="Connexions" FontSize="30" FontWeight="SemiBold"/>
+                <TextBlock x:Name="RemoteOverview" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,5,0,0"/>
+            </StackPanel>
+            <Grid Grid.Row="1" Margin="0,0,0,11">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="130"/></Grid.ColumnDefinitions>
+                <TextBox x:Name="RemoteSearch" AutomationProperties.Name="Rechercher une connexion (Ctrl+K)" FontSize="14"
+                         Foreground="#EAF0F4" Background="#1C2731" CaretBrush="#EAF0F4" BorderBrush="#496071" Padding="10,7"/>
+                <TextBlock Text="Nom, serveur ou utilisateur" Foreground="{StaticResource Muted}" IsHitTestVisible="False"
+                           Margin="11,0" VerticalAlignment="Center">
+                    <TextBlock.Style><Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=RemoteSearch}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+                    </Style></TextBlock.Style>
+                </TextBlock>
+                <ComboBox x:Name="RemoteProtocolFilter" Grid.Column="1" Style="{StaticResource ChartFilter}" Margin="8,0,0,0" AutomationProperties.Name="Filtrer par protocole"/>
+            </Grid>
+            <Border Grid.Row="2" Style="{StaticResource MetricPanel}">
+                <Grid>
+                    <DataGrid x:Name="RemoteTable" Background="#18212A" Foreground="#EAF0F4" FontSize="13" AutoGenerateColumns="False"
+                              IsReadOnly="True" CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single" SelectionUnit="FullRow"
+                              BorderThickness="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#344452"
+                              RowHeight="38" ColumnHeaderHeight="34" AutomationProperties.Name="Carnet de connexions">
+                        <DataGrid.ColumnHeaderStyle><Style TargetType="DataGridColumnHeader">
+                            <Setter Property="Background" Value="#23323E"/><Setter Property="Foreground" Value="#D1DDE6"/>
+                            <Setter Property="Padding" Value="8,0"/><Setter Property="FontWeight" Value="SemiBold"/>
+                        </Style></DataGrid.ColumnHeaderStyle>
+                        <DataGrid.RowStyle><Style TargetType="DataGridRow">
+                            <Setter Property="Background" Value="#18212A"/><Setter Property="Foreground" Value="#EAF0F4"/>
+                        </Style></DataGrid.RowStyle>
+                        <DataGrid.CellStyle><Style TargetType="DataGridCell">
+                            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="DataGridCell">
+                                <Border Background="{TemplateBinding Background}" Padding="8,0"><ContentPresenter VerticalAlignment="Center"/></Border>
+                            </ControlTemplate></Setter.Value></Setter>
+                            <Style.Triggers><Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Background" Value="#30475B"/><Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger></Style.Triggers>
+                        </Style></DataGrid.CellStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="★" Binding="{Binding Pin}" Width="34" SortMemberPath="Favorite"/>
+                            <DataGridTextColumn Header="Profil" Binding="{Binding Name}" Width="*" MinWidth="100" ElementStyle="{StaticResource TableText}"/>
+                            <DataGridTemplateColumn Header="Type" Width="66" SortMemberPath="ProtocolLabel">
+                                <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                                    <Border CornerRadius="4" HorizontalAlignment="Center" Padding="5,2">
+                                        <Border.Style><Style TargetType="Border">
+                                            <Setter Property="Background" Value="#2E4A5B"/>
+                                            <Style.Triggers><DataTrigger Binding="{Binding ProtocolLabel}" Value="SSH"><Setter Property="Background" Value="#21453F"/></DataTrigger></Style.Triggers>
+                                        </Style></Border.Style>
+                                        <TextBlock Text="{Binding ProtocolLabel}" Foreground="#EAF0F4" FontSize="11" FontWeight="SemiBold"/>
+                                    </Border>
+                                </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Serveur" Binding="{Binding Target}" Width="1.15*" MinWidth="108" ElementStyle="{StaticResource TableText}"/>
+                            <DataGridTextColumn Header="Dossier" Binding="{Binding Group}" Width="0.9*" MinWidth="90" ElementStyle="{StaticResource TableText}"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock x:Name="RemoteEmpty" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextWrapping="Wrap" TextAlignment="Center" Margin="18" IsHitTestVisible="False"/>
+                </Grid>
+            </Border>
+        </Grid>
+        <Border Grid.Column="2" Background="#17222B" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="17,22">
+                    <TextBlock x:Name="RemoteDetailType" Foreground="{StaticResource Accent}" FontSize="12"/>
+                    <TextBlock x:Name="RemoteDetailName" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,5"/>
+                    <TextBlock x:Name="RemoteDetailTarget" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                    <StackPanel x:Name="RemoteDetailActions">
+                        <Button x:Name="OpenRemote" Content="Lancer la connexion" Style="{StaticResource Action}" Background="{StaticResource Accent}"
+                                Foreground="#221A16" BorderBrush="{StaticResource Accent}" FontWeight="SemiBold"/>
+                        <Button x:Name="TestRemote" Content="Tester le port…" Style="{StaticResource Action}" Margin="0,7,0,0"/>
+                        <Button x:Name="FindRemoteGuest" Content="Voir dans Proxmox" Style="{StaticResource Action}" Margin="0,7,0,0"/>
+                        <Button x:Name="EditRemote" Content="Modifier le profil" Style="{StaticResource Action}" Margin="0,7,0,0"/>
+                        <Button x:Name="PinRemote" Content="Ajouter aux favoris" Style="{StaticResource Action}" Margin="0,7,0,0"/>
+                        <Button x:Name="DeleteRemote" Content="Supprimer le profil…" Style="{StaticResource Action}" Foreground="#FCA59D" Margin="0,7,0,0"/>
+                    </StackPanel>
+                    <StackPanel x:Name="RemoteFacts" Margin="0,18,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+    <Grid x:Name="SessionWorkspace" Grid.Row="1" Margin="17,12,17,12" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <ListBox x:Name="SessionStrip" AutomationProperties.Name="Sessions ouvertes" Background="Transparent" BorderThickness="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ListBox.ItemsPanel>
+            <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem">
+                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="TabSurface" Background="#1E2B35" BorderBrush="#344452" BorderThickness="1" CornerRadius="7"
+                            Margin="0,0,6,0" Padding="11,7" MaxWidth="238" MinWidth="108">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="TabSurface" Property="Background" Value="#392D28"/>
+                            <Setter TargetName="TabSurface" Property="BorderBrush" Value="#F5BB89"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="TabSurface" Property="BorderBrush" Value="White"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate></Setter.Value></Setter>
+            </Style></ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate><DataTemplate>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="{Binding Protocol}" Foreground="{StaticResource Accent}" FontFamily="Consolas" Margin="0,0,9,0"/>
+                    <TextBlock Text="{Binding Name}" Foreground="#EAF0F4" TextTrimming="CharacterEllipsis" MaxWidth="169" ToolTip="{Binding Name}"/>
+                </StackPanel>
+            </DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
+        <Grid x:Name="SessionHeader" Grid.Row="1" Margin="0,9,0,8" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock x:Name="SessionTitle" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="SessionState" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Button x:Name="SessionExternal" Content="Ouvrir dans Windows" Style="{StaticResource Action}"/>
+                <Button x:Name="SessionFocus" Content="Mode focus" Style="{StaticResource Action}" Margin="7,0,0,0" ToolTip="Maximiser l’espace de travail (Ctrl+Maj+F11)"/>
+                <Button x:Name="SessionReconnect" Content="Relancer" Style="{StaticResource Action}" Margin="7,0,0,0"/>
+                <Button x:Name="SessionClose" Content="Fermer l’onglet" Style="{StaticResource Action}" Foreground="#FCA59D" Margin="7,0,0,0"/>
+            </StackPanel>
+            <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,7,0,0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,13,0">
+                    <Label Content="_Comparer" Target="{Binding ElementName=SessionPeer}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+                    <ComboBox x:Name="SessionPeer" Style="{StaticResource ChartFilter}" DisplayMemberPath="Label" Width="190"
+                              AutomationProperties.Name="Session à afficher côte à côte" ToolTip="Choisir une deuxième session ouverte"/>
+                </StackPanel>
+                <StackPanel x:Name="ConsoleKeyboardControls" Orientation="Horizontal" Margin="0,0,8,0" Visibility="Collapsed">
+                    <Label Content="Cla_vier" Target="{Binding ElementName=SessionKeyboard}" Foreground="{StaticResource Muted}" VerticalAlignment="Center" Padding="0,0,7,0"/>
+                    <ComboBox x:Name="SessionKeyboard" Style="{StaticResource ChartFilter}" Width="158"
+                              ToolTip="Choisis la disposition active dans la VM." AutomationProperties.Name="Disposition du clavier de la VM"/>
+                </StackPanel>
+                <ComboBox x:Name="SessionZoom" Style="{StaticResource ChartFilter}" Width="91" Margin="0,0,8,0" Visibility="Collapsed"
+                          AutomationProperties.Name="Échelle de l’écran de la VM" ToolTip="Ajuster à l’espace disponible ou afficher à une échelle fixe"/>
+                <Button x:Name="SessionAttention" Content="Ctrl+Alt+Suppr" Style="{StaticResource Action}" Visibility="Collapsed"/>
+                <StackPanel x:Name="TerminalTools" Orientation="Horizontal" Visibility="Collapsed">
+                    <Button x:Name="TerminalSmaller" Content="−" Style="{StaticResource Action}" ToolTip="Diminuer la taille du texte" AutomationProperties.Name="Diminuer la taille du texte"/>
+                    <Button x:Name="TerminalReset" Content="14" Style="{StaticResource Action}" Margin="4,0,0,0" ToolTip="Rétablir la taille du texte"/>
+                    <Button x:Name="TerminalLarger" Content="+" Style="{StaticResource Action}" Margin="4,0,0,0" ToolTip="Agrandir le texte" AutomationProperties.Name="Agrandir le texte"/>
+                    <Button x:Name="TerminalCopy" Content="Copier" Style="{StaticResource Action}" Margin="9,0,0,0"/>
+                    <Button x:Name="TerminalPaste" Content="Coller" Style="{StaticResource Action}" Margin="4,0,0,0"/>
+                </StackPanel>
+            </WrapPanel>
+        </Grid>
+        <Border Grid.Row="2" Background="#0A1118" BorderBrush="#344452" BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid x:Name="SessionSurfaces" Margin="2" ClipToBounds="True">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="0"/><ColumnDefinition Width="0"/></Grid.ColumnDefinitions>
+                    <GridSplitter x:Name="SessionSplitter" Grid.Column="1" Grid.RowSpan="2" Panel.ZIndex="2" Width="7" Background="#2E4050"
+                                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"
+                                  Visibility="Collapsed" AutomationProperties.Name="Redimensionner les deux sessions"/>
+                    <Button x:Name="ActivatePeer" Grid.Column="2" Style="{StaticResource Action}" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left" Visibility="Collapsed" Margin="0,0,0,2"/>
+                    <Border x:Name="ConsoleNotice" Grid.Row="1" Panel.ZIndex="3" Visibility="Collapsed" Background="#202C35"
+                            BorderBrush="#344452" BorderThickness="1" CornerRadius="8" Padding="18,14" Margin="22" MaxWidth="525"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                        <TextBlock x:Name="ConsoleNoticeText" TextWrapping="Wrap" TextAlignment="Center" FontSize="14"
+                                   AutomationProperties.LiveSetting="Polite"/>
+                    </Border>
+                </Grid>
+                <StackPanel x:Name="SessionEmpty" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                    <TextBlock Text="Aucune session ouverte" FontSize="26" FontWeight="SemiBold" TextAlignment="Center"/>
+                    <TextBlock Text="Ouvre une console depuis une machine Proxmox ou lance un profil depuis le carnet." Foreground="{StaticResource Muted}" Margin="0,7,0,13" TextAlignment="Center" TextWrapping="Wrap"/>
+                    <Button x:Name="OpenBook" Content="Parcourir les profils" Style="{StaticResource Action}" HorizontalAlignment="Center"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+    <Border x:Name="AppStatus" Grid.Row="2" Background="#151E26" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
+        <Grid Margin="17,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusMode" Text="Proxmox · Inventaire et consoles" Foreground="#93DFC4" VerticalAlignment="Center" Margin="0,0,14,0" FontWeight="SemiBold"/>
+            <TextBlock x:Name="StatusLine" Grid.Column="1" Foreground="{StaticResource Muted}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+        </Grid>
+    </Border>
+</Grid>

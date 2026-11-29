@@ -1,0 +1,22 @@
+name: Signaler un problème
+description: Import, connexion, affichage ou installation
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Indique la version de NodePilot (Aide → À propos), ta version de Windows et celle de Proxmox si utile.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Étapes pour reproduire
+      description: Décris l’action exacte, le résultat attendu et le résultat constaté.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Informations utiles
+      description: Pour un import, précise le format et montre un exemple anonymisé. Retire les secrets, les données de connexion et les adresses privées des pièces jointes.

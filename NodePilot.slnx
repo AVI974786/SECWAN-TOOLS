@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/NodePilot.Core/NodePilot.Core.csproj" />
+  <Project Path="src/NodePilot.Proxmox/NodePilot.Proxmox.csproj" />
+  <Project Path="src/NodePilot.App/NodePilot.App.csproj" />
+  <Project Path="checks/NodePilot.Checks/NodePilot.Checks.csproj" />
+</Solution>

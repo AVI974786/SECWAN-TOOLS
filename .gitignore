@@ -1,0 +1,9 @@
+artifacts/
+/*.msi
+/NodePilot-*.zip
+/NodePilot-*.sha256
+/NodePilot-*.png
+bin/
+obj/
+.vs/
+*.user

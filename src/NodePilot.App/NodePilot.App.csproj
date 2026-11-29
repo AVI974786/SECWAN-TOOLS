@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultPageItems>false</EnableDefaultPageItems>
+    <AssemblyName>NodePilot</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Dashboard.xaml" LogicalName="NodePilot.Dashboard.xaml" />
+    <EmbeddedResource Include="../../release.json" LogicalName="NodePilot.Release.json" />
+    <ProjectReference Include="../NodePilot.Core/NodePilot.Core.csproj" />
+    <ProjectReference Include="../NodePilot.Proxmox/NodePilot.Proxmox.csproj" />
+  </ItemGroup>
+</Project>
