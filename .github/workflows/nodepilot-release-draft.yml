@@ -1,0 +1,105 @@
+name: Prepare NodePilot release draft
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/nodepilot-release-draft.yml']
+  workflow_dispatch:
+    inputs:
+      sign:
+        description: Lancer le workflow de signature Azure après préparation
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: nodepilot-prepare-release
+
+jobs:
+  prepare:
+    if: github.repository == 'AVI974786/SECWAN-TOOLS' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.draft.outputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare release notes and tag
+        id: draft
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: '1'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -LiteralPath release.json -Raw | ConvertFrom-Json).version
+          if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Version invalide dans release.json.' }
+          $tag = "v$version"
+          $ref = "refs/tags/$tag"
+          $notesFile = "NodePilot-$version-Notes.md"
+          $repositoryApi = "repos/$env:GITHUB_REPOSITORY"
+          $releases = gh api "$repositoryApi/releases?per_page=100" --paginate --jq '.[] | [.tag_name, .draft, .html_url] | @tsv'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $existing = @($releases | Where-Object { $_ -clike "$tag`t*" })
+          if ($existing.Count -gt 1) { throw "Plusieurs releases correspondent à $tag." }
+          if ($existing.Count) {
+            $entry = $existing[0].Split("`t")
+            if ($entry[1] -ne 'true') {
+              "Release déjà publiée. $($entry[2])"
+              exit 0
+            }
+          }
+
+          $tagged = git tag --list $tag
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $commit = $env:GITHUB_SHA
+          if ($tagged) {
+            $commit = git rev-parse "$ref^{commit}"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            git merge-base --is-ancestor $commit $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw "Le tag doit appartenir à l’historique de main." }
+          }
+          $taggedVersionJson = git show "${commit}:release.json"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (($taggedVersionJson | ConvertFrom-Json).version -cne $version) { throw 'Le tag et la version du projet divergent.' }
+          $notes = git show "${commit}:$notesFile"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not $tagged) {
+            gh api "$repositoryApi/git/refs" --method POST -f "ref=$ref" -f "sha=$commit" --jq .ref
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+          if (-not $existing.Count) {
+            $draftNotes = Join-Path $env:RUNNER_TEMP 'nodepilot-draft-notes.md'
+            ('> Brouillon de préparation. Le téléchargement sera disponible après vérification du MSI signé.', '') + $notes |
+              Set-Content -LiteralPath $draftNotes -Encoding utf8
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "NodePilot $version" --notes-file $draftNotes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            "Brouillon existant. $($entry[2])"
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+  start-signing:
+    if: needs.prepare.outputs.tag != '' && (github.event_name == 'push' || inputs.sign)
+    needs: prepare
+    runs-on: windows-2025
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the existing signing workflow
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+          GH_PROMPT_DISABLED: '1'
+        run: |
+          gh workflow run nodepilot.yml --repo $env:GITHUB_REPOSITORY --ref main -f "tag=$env:RELEASE_TAG" -f signing=azure
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

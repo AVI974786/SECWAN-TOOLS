@@ -223,7 +223,7 @@ jobs:
         with:
           name: ${{ inputs.signing == 'certificate' && 'NodePilot-Certificate-x64' || 'NodePilot-Azure-Signed-x64' }}
           path: release
-      - name: Create GitHub release draft
+      - name: Attach verified MSI to GitHub release draft
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -248,6 +248,34 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $currentCommit -cne $env:TAG_COMMIT) {
             throw 'Le tag ne référence plus le commit du MSI signé.'
           }
-          gh release create $env:RELEASE_TAG (Join-Path $stage $files[0]) (Join-Path $stage $files[1]) `
-            --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "NodePilot $version" --notes-file (Join-Path $stage $files[2])
+          $repositoryApi = "repos/$env:GITHUB_REPOSITORY"
+          $releases = gh api "$repositoryApi/releases?per_page=100" --paginate --jq '.[] | [.id, .tag_name, .draft] | @tsv'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $matching = @($releases | Where-Object { $_ -cmatch "^\d+`t$([regex]::Escape($env:RELEASE_TAG))`t" })
+          if ($matching.Count -gt 1) { throw 'Plusieurs releases correspondent à ce tag.' }
+          $assets = @($msi, (Join-Path $stage $files[1]))
+          $notes = Join-Path $stage $files[2]
+          if (-not $matching.Count) {
+            gh release create $env:RELEASE_TAG @assets --repo $env:GITHUB_REPOSITORY --verify-tag --draft --title "NodePilot $version" --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            exit 0
+          }
+          $releaseId, $releaseTag, $isDraft = $matching[0].Split("`t")
+          if ($isDraft -ne 'true') { throw 'Cette release est déjà publiée.' }
+          $existingAssets = gh api "$repositoryApi/releases/$releaseId/assets?per_page=100" --paginate --jq '.[] | [.name, .digest] | @tsv'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $pending = @(foreach ($asset in $assets) {
+            $name = Split-Path -Leaf $asset
+            $stored = @($existingAssets | Where-Object { $_ -clike "$name`t*" })
+            if (-not $stored.Count) { $asset; continue }
+            $expected = 'sha256:' + (Get-FileHash -LiteralPath $asset -Algorithm SHA256).Hash
+            if ($stored.Count -ne 1 -or $stored[0] -ine "$name`t$expected") {
+              throw "Un fichier différent existe dans le brouillon. $name"
+            }
+          })
+          if ($pending.Count) {
+            gh release upload $releaseTag @pending --repo $env:GITHUB_REPOSITORY
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          gh release edit $releaseTag --repo $env:GITHUB_REPOSITORY --notes-file $notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

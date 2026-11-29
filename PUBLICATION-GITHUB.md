@@ -25,9 +25,9 @@ Pour l’image de partage, télécharge cette [capture du tableau de bord](docs/
 
 Le fichier `release.json` porte la version et le dépôt consulté par l’avertisseur de mise à jour. Augmente le numéro et génère un nouveau `productCode` pour chaque nouvelle version MSI. Ajoute `NodePilot-X.Y.Z-Notes.md` avant de créer le tag. Le workflow injecte automatiquement le dépôt de distribution dans l’installateur.
 
-1. Crée le tag `v0.8.0` depuis le commit vérifié de la branche par défaut.
+1. Lance **Prepare NodePilot release draft** sur `main` depuis [GitHub Actions](https://github.com/AVI974786/SECWAN-TOOLS/actions). Le workflow prépare le tag et un brouillon avec les notes de version.
 2. Configure l’identité de signature. Depuis **Actions → NodePilot Windows → Run workflow**, sélectionne la branche `main`, le tag et le fournisseur `azure` ou `certificate`.
-3. Le workflow construit, teste et signe le MSI. Il vérifie le SHA-256 et l’horodatage avant de créer le brouillon dans **Releases**. Vérifie les notes, le nom de l’éditeur et les deux fichiers.
+3. Le workflow construit, teste et signe le MSI. Il vérifie le SHA-256 et l’horodatage avant de joindre les fichiers au brouillon dans **Releases**. Vérifie les notes, le nom de l’éditeur et les deux fichiers.
 4. Installe le MSI sur un Windows propre et fais la mise à niveau depuis la version précédente sur un deuxième profil Windows. Vérifie l’ouverture d’une VM, une session SSH et une session RDP. Pour la version suivante, vérifie aussi l’alerte sur la version précédente.
 5. Une fois le paquet validé, publie le brouillon comme release stable et marque-le comme dernière version. L’application consulte la dernière release stable publique qui contient son MSI x64.
 
