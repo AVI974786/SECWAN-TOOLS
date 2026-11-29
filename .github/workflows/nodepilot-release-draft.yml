@@ -1,9 +1,6 @@
 name: Prepare NodePilot release draft
 
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/nodepilot-release-draft.yml']
   workflow_dispatch:
     inputs:
       sign:
@@ -87,7 +84,7 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
 
   start-signing:
-    if: needs.prepare.outputs.tag != '' && (github.event_name == 'push' || inputs.sign)
+    if: needs.prepare.outputs.tag != '' && inputs.sign
     needs: prepare
     runs-on: windows-2025
     timeout-minutes: 5
