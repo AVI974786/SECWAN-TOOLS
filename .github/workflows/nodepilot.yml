@@ -158,7 +158,7 @@ jobs:
             }
           }
           if ($env:SIGNING_ENDPOINT -notmatch '^https://[a-z0-9-]+\.codesigning\.azure\.net/?$') {
-            throw 'Indique le point de terminaison régional HTTPS d’Azure Artifact Signing.'
+            throw "Indique le point de terminaison régional HTTPS d’Azure Artifact Signing."
           }
           if (-not $env:SIGNING_ACCOUNT -or -not $env:SIGNING_PROFILE) {
             throw 'Configure le compte et le profil Public Trust dans nodepilot-signing.'
