@@ -1,5 +1,8 @@
 artifacts/
 /*.msi
+*.pfx
+*.p12
+*.pvk
 /NodePilot-*.zip
 /NodePilot-*.sha256
 /NodePilot-*.png
