@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: ${{ env.SOURCE_COMMIT }}
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify build provenance
         shell: pwsh
@@ -44,6 +44,8 @@ jobs:
               -not ($jobs.jobs | Where-Object { $_.name -ceq 'build' -and $_.conclusion -ceq 'success' })) {
             throw 'La provenance du MSI de validation est incohérente.'
           }
+          git diff --quiet $env:SOURCE_COMMIT $env:GITHUB_SHA -- . ':(exclude).github/workflows/**'
+          if ($LASTEXITCODE -ne 0) { throw 'Les sources du MSI diffèrent de celles de la préversion.' }
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: NodePilot-Validation-x64
@@ -88,11 +90,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $refName = "refs/tags/$tag"
           $existingRef = @($refs | Where-Object { $_.ref -ceq $refName })
-          if ($existingRef.Count -and $existingRef[0].object.sha -cne $env:SOURCE_COMMIT) {
-            throw 'Le tag de préversion vise un autre commit.'
+          if ($existingRef.Count) {
+            $existingCommit = $existingRef[0].object.sha
+            git merge-base --is-ancestor $existingCommit $env:GITHUB_SHA
+            if ($LASTEXITCODE -ne 0) { throw 'Le tag de préversion vise un commit hors de main.' }
+            git diff --quiet $env:SOURCE_COMMIT $existingCommit -- . ':(exclude).github/workflows/**'
+            if ($LASTEXITCODE -ne 0) { throw 'Les sources du tag de préversion diffèrent du MSI.' }
           }
           if (-not $existingRef.Count) {
-            gh api "$repoApi/git/refs" --method POST -f "ref=$refName" -f "sha=$env:SOURCE_COMMIT" --jq .ref
+            gh api "$repoApi/git/refs" --method POST -f "ref=$refName" -f "sha=$env:GITHUB_SHA" --jq .ref
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
           $releases = gh api "$repoApi/releases?per_page=100" --paginate --jq '.[] | [.tag_name, .id] | @tsv'
