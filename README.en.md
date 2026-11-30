@@ -21,7 +21,7 @@ If you are moving from **mRemoteNG** or **Devolutions Remote Desktop Manager**, 
 
 ## Download and run on Windows
 
-The first public Windows x64 MSI is being prepared. Signed installers will appear in [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases). Select **Watch → Custom → Releases** on the repository page to receive release notifications.
+[Download NodePilot 0.8.0 Preview 1 for Windows x64](https://github.com/AVI974786/SECWAN-TOOLS/releases/download/v0.8.0-preview.1/NodePilot-0.8.0-x64.msi). This preview installer is **unsigned**, so Windows SmartScreen may display a warning. The SHA-256 checksum is available in the [preview release notes](https://github.com/AVI974786/SECWAN-TOOLS/releases/tag/v0.8.0-preview.1). Signed stable installers will appear in [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases).
 
 NodePilot requires **Windows 11 x64** and [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/download/dotnet/10.0). To build from source on Windows with the .NET 10 SDK, run:
 

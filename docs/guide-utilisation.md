@@ -4,7 +4,7 @@
 
 ## Installer sur Windows
 
-Lorsqu’une version signée est disponible, télécharge le MSI x64 depuis [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases), ouvre-le, puis cherche **NodePilot** dans le menu Démarrer. L’installation est prévue pour le compte Windows courant et place le programme dans `%LOCALAPPDATA%\Programs\NodePilot`. Pour désinstaller, ouvre **Paramètres → Applications → Applications installées → NodePilot**.
+Télécharge le MSI x64 depuis [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases). La [préversion 0.8.0 Preview 1](https://github.com/AVI974786/SECWAN-TOOLS/releases/tag/v0.8.0-preview.1) est non signée et Windows SmartScreen peut afficher un avertissement. Compare le SHA-256 du fichier téléchargé à celui publié sur la même page. Ouvre le MSI, puis cherche **NodePilot** dans le menu Démarrer. L’installation est prévue pour le compte Windows courant et place le programme dans `%LOCALAPPDATA%\Programs\NodePilot`. Pour désinstaller, ouvre **Paramètres → Applications → Applications installées → NodePilot**.
 
 NodePilot vérifie la disponibilité d’une version stable au démarrage puis toutes les douze heures pendant son utilisation. **Aide → Vérifier les mises à jour** lance un contrôle immédiat. L’avertisseur ouvre la page GitHub de la version. Les paquets construits en local peuvent être associés au dépôt officiel dans **Aide → Configurer le dépôt GitHub**.
 

@@ -20,7 +20,7 @@ NodePilot est une application de bureau pour administrer des hôtes **Proxmox VE
 
 ## Télécharger NodePilot pour Windows
 
-La première release publique du MSI x64 est en préparation. Le code source est accessible ici. L’installateur sera disponible dans [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases) après validation de la signature. Pour recevoir une notification, utilisez **Watch → Custom → Releases**.
+[Télécharger NodePilot 0.8.0 Preview 1 pour Windows x64](https://github.com/AVI974786/SECWAN-TOOLS/releases/download/v0.8.0-preview.1/NodePilot-0.8.0-x64.msi). Cette préversion est **non signée**. Windows SmartScreen peut afficher un avertissement. Le fichier SHA-256 est disponible dans les [notes de la préversion](https://github.com/AVI974786/SECWAN-TOOLS/releases/tag/v0.8.0-preview.1). Les versions stables signées seront publiées dans [GitHub Releases](https://github.com/AVI974786/SECWAN-TOOLS/releases).
 
 NodePilot requiert **Windows 11 x64** et le [.NET Desktop Runtime 10 x64](https://dotnet.microsoft.com/download/dotnet/10.0). Sur un poste de développement, utilisez le SDK .NET 10 x64 et suivez les [commandes de compilation](docs/guide-utilisation.md#compiler-depuis-les-sources).
 
